@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录 - 外卖</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #ffb347 0%, #ff7f50 100%);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+        .card {
+            width: 360px;
+            background: #fff;
+            border-radius: 12px;
+            padding: 32px 28px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .15);
+        }
+        h1 { margin: 0 0 24px; font-size: 22px; text-align: center; color: #333; }
+        input {
+            width: 100%;
+            height: 42px;
+            margin-bottom: 14px;
+            padding: 0 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus { border-color: #ff7f50; }
+        .captcha-row { display: flex; gap: 10px; margin-bottom: 14px; }
+        .captcha-row input { flex: 1; width: auto; margin-bottom: 0; }
+        .captcha-row img {
+            width: 120px;
+            height: 42px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #f5f7fa;
+        }
+        button {
+            width: 100%;
+            height: 42px;
+            border: none;
+            border-radius: 6px;
+            background: #ff7f50;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background: #f56b3d; }
+        .tip { text-align: center; font-size: 13px; color: #888; margin: 16px 0 0; }
+        .tip a { color: #ff7f50; text-decoration: none; }
+        .msg { min-height: 20px; margin: 12px 0 0; text-align: center; font-size: 13px; }
+        .msg.error { color: #e74c3c; }
+        .msg.success { color: #27ae60; }
+        .back { display: block; text-align: center; margin-top: 14px; font-size: 13px; color: #aaa; text-decoration: none; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>用户登录</h1>
+    <form id="loginForm">
+        <input id="username" placeholder="用户名" autocomplete="username">
+        <input id="password" type="password" placeholder="密码" autocomplete="current-password">
+        <div class="captcha-row">
+            <input id="captchaCode" placeholder="验证码" maxlength="4" autocomplete="off" inputmode="numeric">
+            <img id="captchaImg" alt="验证码" title="看不清？点击刷新">
+        </div>
+        <button type="submit">登录</button>
+    </form>
+    <p class="tip">还没有账号？<a href="/user/register.html">去注册</a></p>
+    <p id="msg" class="msg"></p>
+    <a class="back" href="/index.html">返回选择端</a>
+</div>
+<script>
+    const captchaImg = document.getElementById('captchaImg');
+    let captchaId = '';
+
+    // 获取一张新验证码，图片由后端以 Base64 返回
+    async function loadCaptcha() {
+        try {
+            const res = await fetch('/api/captcha');
+            const result = await res.json();
+            if (result.code === 1) {
+                captchaId = result.data.captchaId;
+                captchaImg.src = result.data.image;
+            }
+        } catch (err) {
+            // 后端未启动时加载失败，提交时会提示网络异常
+        }
+    }
+
+    captchaImg.addEventListener('click', loadCaptcha);
+    loadCaptcha();
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('msg');
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        if (!username || !password) {
+            msg.textContent = '请填写用户名和密码';
+            msg.className = 'msg error';
+            return;
+        }
+        const captchaCode = document.getElementById('captchaCode').value.trim();
+        if (!captchaCode) {
+            msg.textContent = '请输入验证码';
+            msg.className = 'msg error';
+            return;
+        }
+        try {
+            const res = await fetch('/api/user/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, captchaId, captchaCode })
+            });
+            const result = await res.json();
+            if (result.code === 1) {
+                localStorage.setItem('user_token', result.data.token);
+                localStorage.setItem('user_info', JSON.stringify(result.data));
+                msg.textContent = '登录成功，正在进入点餐页...';
+                msg.className = 'msg success';
+                setTimeout(() => window.location.href = '/user/menu.html', 600);
+            } else {
+                msg.textContent = result.msg;
+                msg.className = 'msg error';
+                document.getElementById('captchaCode').value = '';
+                loadCaptcha();
+            }
+        } catch (err) {
+            msg.textContent = '网络异常，请确认后端服务已启动';
+            msg.className = 'msg error';
+            loadCaptcha();
+        }
+    });
+</script>
+</body>
+</html>

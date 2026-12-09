@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商户注册 - 外卖</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #56ccf2 0%, #2f80ed 100%);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+        }
+        .card {
+            width: 360px;
+            background: #fff;
+            border-radius: 12px;
+            padding: 32px 28px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .15);
+        }
+        h1 { margin: 0 0 24px; font-size: 22px; text-align: center; color: #333; }
+        input {
+            width: 100%;
+            height: 42px;
+            margin-bottom: 14px;
+            padding: 0 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus { border-color: #2f80ed; }
+        button {
+            width: 100%;
+            height: 42px;
+            border: none;
+            border-radius: 6px;
+            background: #2f80ed;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background: #2568c4; }
+        .tip { text-align: center; font-size: 13px; color: #888; margin: 16px 0 0; }
+        .tip a { color: #2f80ed; text-decoration: none; }
+        .msg { min-height: 20px; margin: 12px 0 0; text-align: center; font-size: 13px; }
+        .msg.error { color: #e74c3c; }
+        .msg.success { color: #27ae60; }
+        .back { display: block; text-align: center; margin-top: 14px; font-size: 13px; color: #aaa; text-decoration: none; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>商户注册</h1>
+    <form id="registerForm">
+        <input id="username" placeholder="商户账号（必填）" autocomplete="username">
+        <input id="password" type="password" placeholder="密码（必填）" autocomplete="new-password">
+        <input id="confirmPassword" type="password" placeholder="确认密码（必填）" autocomplete="new-password">
+        <input id="shopName" placeholder="店铺名称（选填）">
+        <input id="phone" placeholder="联系电话（选填）">
+        <button type="submit">注册</button>
+    </form>
+    <p class="tip">已有账号？<a href="/merchant/login.html">去登录</a></p>
+    <p id="msg" class="msg"></p>
+    <a class="back" href="/index.html">返回选择端</a>
+</div>
+<script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('msg');
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        if (!username || !password) {
+            msg.textContent = '账号和密码不能为空';
+            msg.className = 'msg error';
+            return;
+        }
+        if (password !== confirmPassword) {
+            msg.textContent = '两次输入的密码不一致';
+            msg.className = 'msg error';
+            return;
+        }
+        try {
+            const res = await fetch('/api/merchant/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username,
+                    password,
+                    shopName: document.getElementById('shopName').value.trim(),
+                    phone: document.getElementById('phone').value.trim()
+                })
+            });
+            const result = await res.json();
+            if (result.code === 1) {
+                msg.textContent = '注册成功，正在跳转到登录页...';
+                msg.className = 'msg success';
+                setTimeout(() => window.location.href = '/merchant/login.html', 800);
+            } else {
+                msg.textContent = result.msg;
+                msg.className = 'msg error';
+            }
+        } catch (err) {
+            msg.textContent = '网络异常，请确认后端服务已启动';
+            msg.className = 'msg error';
+        }
+    });
+</script>
+</body>
+</html>

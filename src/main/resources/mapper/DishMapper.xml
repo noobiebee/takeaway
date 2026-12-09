@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.takeaway.mapper.DishMapper">
+
+    <!-- 菜品表属于商户库，用户端跨库读取上架菜品 -->
+    <select id="listAvailable" resultType="com.example.takeaway.pojo.Dish">
+        select id, name, category, price, description, status
+        from takeaway_merchant.`dish`
+        where status = 1
+        order by field(category, '招牌热菜', '主食', '小吃', '饮品'), id
+    </select>
+
+    <select id="findById" resultType="com.example.takeaway.pojo.Dish">
+        select id, name, category, price, description, status
+        from takeaway_merchant.`dish`
+        where id = #{id}
+    </select>
+
+</mapper>

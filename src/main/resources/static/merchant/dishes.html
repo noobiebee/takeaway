@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菜品管理 - 商户端</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f4f6fa;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            color: #2c3444;
+            -webkit-font-smoothing: antialiased;
+        }
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            height: 60px;
+            background: #fff;
+            border-bottom: 1px solid #eef1f6;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+        .brand .logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #56ccf2, #2f80ed);
+            color: #fff;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .brand small { font-size: 12px; font-weight: 400; color: #9aa4b2; }
+        .navbar .right { display: flex; align-items: center; gap: 16px; font-size: 13px; color: #7b8794; }
+        .navbar .right a { color: #7b8794; text-decoration: none; }
+        .navbar .right a:hover { color: #2f80ed; }
+        .shop-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px 5px 6px;
+            background: #f2f6fd;
+            border-radius: 999px;
+            color: #2f80ed;
+        }
+        .shop-chip .avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #2f80ed;
+            color: #fff;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .page { max-width: 1080px; margin: 26px auto 40px; padding: 0 24px; }
+        .page-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+        .page-head h1 { margin: 0 0 6px; font-size: 24px; }
+        .page-head p { margin: 0; font-size: 13px; color: #9aa4b2; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+        .stat {
+            background: #fff;
+            border-radius: 14px;
+            padding: 18px 20px;
+            border: 1px solid #eef1f6;
+        }
+        .stat .label { font-size: 13px; color: #9aa4b2; margin-bottom: 8px; }
+        .stat .value { font-size: 26px; font-weight: 700; line-height: 1; }
+        .stat.on .value { color: #27ae60; }
+        .stat.off .value { color: #b0b8c4; }
+        .panel {
+            background: #fff;
+            border-radius: 16px;
+            border: 1px solid #eef1f6;
+            overflow: hidden;
+        }
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f1f4f8;
+            flex-wrap: wrap;
+        }
+        .search {
+            position: relative;
+            flex: 1;
+            min-width: 180px;
+            max-width: 260px;
+        }
+        .search input {
+            width: 100%;
+            height: 38px;
+            padding: 0 12px 0 34px;
+            border: 1px solid #e3e8ef;
+            border-radius: 9px;
+            font-size: 13px;
+            outline: none;
+            background: #fbfcfe;
+        }
+        .search input:focus { border-color: #2f80ed; background: #fff; }
+        .search svg { position: absolute; left: 11px; top: 11px; width: 16px; height: 16px; stroke: #a5aebb; }
+        select.filter {
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid #e3e8ef;
+            border-radius: 9px;
+            font-size: 13px;
+            color: #4a5563;
+            background: #fbfcfe;
+            outline: none;
+        }
+        select.filter:focus { border-color: #2f80ed; }
+        .btn {
+            height: 38px;
+            padding: 0 18px;
+            border: none;
+            border-radius: 9px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: #2f80ed;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(47, 128, 237, .25);
+        }
+        .btn-primary:hover { background: #2568c4; }
+        .btn-plain { background: #f2f4f8; color: #55617a; }
+        .btn-plain:hover { background: #e8ecf3; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-danger:hover { background: #d43f2f; }
+        .btn-ghost-danger { background: #fdf0ef; color: #e74c3c; }
+        .btn-ghost-danger:hover { background: #fbe2df; }
+        .toolbar .spacer { flex: 1; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 14px 20px; text-align: left; font-size: 13px; }
+        th { background: #fafbfd; color: #98a2b1; font-weight: 400; white-space: nowrap; }
+        tbody tr { border-top: 1px solid #f3f5f9; transition: background .15s; }
+        tbody tr:hover { background: #fafcff; }
+        .dish-cell { display: flex; align-items: center; gap: 12px; }
+        .dish-cell .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #2f80ed;
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .dish-cell .meta { min-width: 0; }
+        .dish-cell .name { font-size: 14px; font-weight: 600; color: #2c3444; }
+        .dish-cell .id { font-size: 11px; color: #aab3c0; margin-top: 2px; }
+        .cat-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: #f2f6fd;
+            color: #4c7fd1;
+            font-size: 12px;
+        }
+        .price { color: #ff5722; font-weight: 700; font-size: 14px; }
+        .desc { color: #98a2b1; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+            border: 1px solid transparent;
+        }
+        .status .dot { width: 6px; height: 6px; border-radius: 50%; }
+        .status.on { background: #e9f8f0; color: #1f9d55; }
+        .status.on .dot { background: #27ae60; }
+        .status.off { background: #f2f4f7; color: #8d97a5; }
+        .status.off .dot { background: #b0b8c4; }
+        .status:hover { border-color: currentColor; }
+        .row-actions { display: flex; gap: 6px; }
+        .link-btn {
+            border: none;
+            background: none;
+            color: #2f80ed;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+        }
+        .link-btn:hover { background: #f2f6fd; }
+        .link-btn.danger { color: #e74c3c; }
+        .link-btn.danger:hover { background: #fdf0ef; }
+        .empty { padding: 56px 20px; text-align: center; color: #aab3c0; font-size: 13px; }
+        .empty svg { width: 46px; height: 46px; stroke: #d5dbe4; display: block; margin: 0 auto 12px; }
+        .panel-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            border-top: 1px solid #f1f4f8;
+            font-size: 12px;
+            color: #aab3c0;
+        }
+        .mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 28, 44, .45);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            padding: 20px;
+        }
+        .mask.show { display: flex; }
+        .dialog {
+            width: 460px;
+            max-width: 100%;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(20, 28, 44, .22);
+            animation: pop .18s ease-out;
+        }
+        @keyframes pop {
+            from { transform: translateY(10px) scale(.98); opacity: 0; }
+            to { transform: none; opacity: 1; }
+        }
+        .dialog-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px 0;
+        }
+        .dialog-head h3 { margin: 0; font-size: 17px; }
+        .dialog-close {
+            border: none;
+            background: none;
+            font-size: 18px;
+            color: #aab3c0;
+            cursor: pointer;
+            line-height: 1;
+            padding: 4px;
+        }
+        .dialog-close:hover { color: #55617a; }
+        .dialog-body { padding: 18px 24px 4px; }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; font-size: 12px; color: #7b8794; margin-bottom: 6px; }
+        .field label .req { color: #e74c3c; }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            border: 1px solid #e3e8ef;
+            border-radius: 9px;
+            font-size: 13px;
+            padding: 10px 12px;
+            outline: none;
+            background: #fbfcfe;
+            font-family: inherit;
+            color: #2c3444;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            border-color: #2f80ed;
+            background: #fff;
+        }
+        .field textarea { resize: vertical; min-height: 64px; }
+        .field .hint { font-size: 11px; color: #aab3c0; margin-top: 5px; }
+        .dialog-foot {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 8px 24px 22px;
+        }
+        .confirm-text { padding: 6px 24px 18px; font-size: 14px; color: #55617a; line-height: 1.7; }
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 20px;
+            transform: translateX(-50%);
+            padding: 10px 22px;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #fff;
+            background: #1f9d55;
+            box-shadow: 0 10px 24px rgba(31, 157, 85, .28);
+            display: none;
+            z-index: 30;
+        }
+        .toast.error {
+            background: #e74c3c;
+            box-shadow: 0 10px 24px rgba(231, 76, 60, .28);
+        }
+        @media (max-width: 860px) {
+            .stats { grid-template-columns: 1fr; }
+            th:nth-child(1), td:nth-child(1), th:nth-child(4), td:nth-child(4) { display: none; }
+            .toolbar .search { max-width: none; }
+            .page-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <div class="brand">
+        <span class="logo">食</span>
+        食光小馆 <small>商户中心</small>
+    </div>
+    <div class="right">
+        <span class="shop-chip">
+            <span class="avatar" id="shopAvatar">商</span>
+            <span id="who">...</span>
+        </span>
+        <a href="#" id="logoutLink">退出登录</a>
+        <a href="/index.html">返回首页</a>
+    </div>
+</div>
+
+<div class="page">
+    <div class="page-head">
+        <div>
+            <h1>菜品管理</h1>
+            <p>维护店铺菜单，上下架状态会即时同步到用户端点餐页</p>
+        </div>
+        <button class="btn btn-primary" id="addBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            新增菜品
+        </button>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="label">菜品总数</div>
+            <div class="value" id="statTotal">0</div>
+        </div>
+        <div class="stat on">
+            <div class="label">上架中</div>
+            <div class="value" id="statOn">0</div>
+        </div>
+        <div class="stat off">
+            <div class="label">已下架</div>
+            <div class="value" id="statOff">0</div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="toolbar">
+            <div class="search">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+                    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+                </svg>
+                <input id="keyword" placeholder="搜索菜品名称">
+            </div>
+            <select class="filter" id="categoryFilter">
+                <option value="">全部分类</option>
+                <option value="招牌热菜">招牌热菜</option>
+                <option value="主食">主食</option>
+                <option value="小吃">小吃</option>
+                <option value="饮品">饮品</option>
+            </select>
+            <select class="filter" id="statusFilter">
+                <option value="">全部状态</option>
+                <option value="1">上架</option>
+                <option value="0">下架</option>
+            </select>
+            <span class="spacer"></span>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>菜品</th>
+                <th>分类</th>
+                <th>单价</th>
+                <th>简介</th>
+                <th>状态</th>
+                <th style="width: 110px;">操作</th>
+            </tr>
+            </thead>
+            <tbody id="dishBody"></tbody>
+        </table>
+        <div class="empty" id="emptyTip" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round">
+                <path d="M4 7h16M4 12h16M4 17h10"/>
+            </svg>
+            <span id="emptyText">还没有菜品</span>
+        </div>
+        <div class="panel-foot">
+            <span id="sumText">共 0 道菜品</span>
+            <span>上架中的菜品会展示给用户</span>
+        </div>
+    </div>
+</div>
+
+<div class="mask" id="formMask">
+    <div class="dialog">
+        <div class="dialog-head">
+            <h3 id="dialogTitle">新增菜品</h3>
+            <button class="dialog-close" id="closeDialog">&times;</button>
+        </div>
+        <div class="dialog-body">
+            <div class="field">
+                <label>菜品名称 <span class="req">*</span></label>
+                <input id="fName" maxlength="50" placeholder="例如：红烧肉">
+            </div>
+            <div class="grid2">
+                <div class="field">
+                    <label>分类 <span class="req">*</span></label>
+                    <select id="fCategory">
+                        <option value="招牌热菜">招牌热菜</option>
+                        <option value="主食">主食</option>
+                        <option value="小吃">小吃</option>
+                        <option value="饮品">饮品</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>单价（元）<span class="req">*</span></label>
+                    <input id="fPrice" type="number" min="0.01" step="0.01" placeholder="例如：38.00">
+                </div>
+            </div>
+            <div class="field">
+                <label>简介</label>
+                <textarea id="fDescription" maxlength="200" placeholder="选填，展示在用户端菜品卡片上"></textarea>
+                <div class="hint">建议 20 字以内，突出菜品特色</div>
+            </div>
+            <div class="field">
+                <label>上架状态</label>
+                <select id="fStatus">
+                    <option value="1">上架，用户端可见</option>
+                    <option value="0">下架，仅商户端可见</option>
+                </select>
+            </div>
+        </div>
+        <div class="dialog-foot">
+            <button class="btn btn-plain" id="cancelBtn">取消</button>
+            <button class="btn btn-primary" id="saveBtn">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="mask" id="confirmMask">
+    <div class="dialog" style="width: 380px;">
+        <div class="dialog-head">
+            <h3>删除菜品</h3>
+            <button class="dialog-close" id="confirmClose">&times;</button>
+        </div>
+        <div class="confirm-text" id="confirmText"></div>
+        <div class="dialog-foot">
+            <button class="btn btn-plain" id="confirmCancel">取消</button>
+            <button class="btn btn-danger" id="confirmOk">确定删除</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let dishes = [];
+    let editingId = null;
+    let deletingId = null;
+
+    async function api(url, options) {
+        const opts = Object.assign({}, options);
+        opts.headers = Object.assign({}, opts.headers, {
+            token: localStorage.getItem('merchant_token') || ''
+        });
+        const res = await fetch(url, opts);
+        const result = await res.json();
+        if (result.code === 401) {
+            logout();
+            throw new Error('登录已失效');
+        }
+        return result;
+    }
+
+    function logout() {
+        localStorage.removeItem('merchant_token');
+        localStorage.removeItem('merchant_info');
+        window.location.href = '/merchant/login.html';
+    }
+
+    document.getElementById('logoutLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        fetch('/api/merchant/logout', {
+            method: 'POST',
+            headers: { token: localStorage.getItem('merchant_token') || '' }
+        }).finally(logout);
+    });
+
+    function toast(text, isError) {
+        const el = document.getElementById('toast');
+        el.textContent = text;
+        el.className = 'toast' + (isError ? ' error' : '');
+        el.style.display = 'block';
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => el.style.display = 'none', 1800);
+    }
+
+    async function init() {
+        const me = await api('/api/merchant/me');
+        if (me.code !== 1) {
+            window.location.href = '/merchant/login.html';
+            return;
+        }
+        const name = me.data.shopName || me.data.username;
+        document.getElementById('who').textContent = name;
+        document.getElementById('shopAvatar').textContent = name.charAt(0);
+        await loadDishes();
+    }
+
+    async function loadDishes() {
+        const res = await api('/api/merchant/dish/list');
+        if (res.code !== 1) {
+            toast(res.msg, true);
+            return;
+        }
+        dishes = res.data || [];
+        render();
+    }
+
+    function filtered() {
+        const keyword = document.getElementById('keyword').value.trim();
+        const category = document.getElementById('categoryFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        return dishes.filter(d => {
+            if (keyword && !d.name.includes(keyword)) return false;
+            if (category && d.category !== category) return false;
+            if (status !== '' && String(d.status) !== status) return false;
+            return true;
+        });
+    }
+
+    function render() {
+        const onCount = dishes.filter(d => d.status === 1).length;
+        document.getElementById('statTotal').textContent = dishes.length;
+        document.getElementById('statOn').textContent = onCount;
+        document.getElementById('statOff').textContent = dishes.length - onCount;
+
+        const list = filtered();
+        const body = document.getElementById('dishBody');
+        const empty = document.getElementById('emptyTip');
+        body.innerHTML = list.map(d => `
+            <tr>
+                <td>
+                    <div class="dish-cell">
+                        <span class="avatar">${d.name.charAt(0)}</span>
+                        <span class="meta">
+                            <div class="name">${d.name}</div>
+                            <div class="id">#${d.id}</div>
+                        </span>
+                    </div>
+                </td>
+                <td><span class="cat-tag">${d.category}</span></td>
+                <td><span class="price">¥${Number(d.price).toFixed(2)}</span></td>
+                <td><div class="desc" title="${d.description || ''}">${d.description || '-'}</div></td>
+                <td>
+                    <span class="status ${d.status === 1 ? 'on' : 'off'}" data-toggle="${d.id}"
+                          title="点击${d.status === 1 ? '下架' : '上架'}">
+                        <span class="dot"></span>${d.status === 1 ? '上架中' : '已下架'}
+                    </span>
+                </td>
+                <td>
+                    <div class="row-actions">
+                        <button class="link-btn" data-edit="${d.id}">编辑</button>
+                        <button class="link-btn danger" data-delete="${d.id}">删除</button>
+                    </div>
+                </td>
+            </tr>`).join('');
+
+        empty.style.display = list.length === 0 ? 'block' : 'none';
+        document.getElementById('emptyText').textContent =
+            dishes.length === 0 ? '还没有菜品，点右上角“新增菜品”添加' : '没有符合筛选条件的菜品';
+        document.getElementById('sumText').textContent = list.length === dishes.length
+            ? `共 ${dishes.length} 道菜品`
+            : `筛选出 ${list.length} 道，共 ${dishes.length} 道菜品`;
+    }
+
+    function openForm(dish) {
+        editingId = dish ? dish.id : null;
+        document.getElementById('dialogTitle').textContent = dish ? '编辑菜品' : '新增菜品';
+        document.getElementById('fName').value = dish ? dish.name : '';
+        document.getElementById('fCategory').value = dish ? dish.category : '招牌热菜';
+        document.getElementById('fPrice').value = dish ? Number(dish.price) : '';
+        document.getElementById('fDescription').value = dish ? (dish.description || '') : '';
+        document.getElementById('fStatus').value = dish ? String(dish.status) : '1';
+        document.getElementById('formMask').classList.add('show');
+        document.getElementById('fName').focus();
+    }
+
+    function closeForm() {
+        document.getElementById('formMask').classList.remove('show');
+        editingId = null;
+    }
+
+    document.getElementById('addBtn').addEventListener('click', () => openForm(null));
+    document.getElementById('cancelBtn').addEventListener('click', closeForm);
+    document.getElementById('closeDialog').addEventListener('click', closeForm);
+    document.getElementById('formMask').addEventListener('click', (e) => {
+        if (e.target.id === 'formMask') closeForm();
+    });
+
+    ['keyword', 'categoryFilter', 'statusFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener(id === 'keyword' ? 'input' : 'change', render);
+    });
+
+    document.getElementById('dishBody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('[data-edit]');
+        if (editBtn) {
+            const dish = dishes.find(d => String(d.id) === editBtn.dataset.edit);
+            if (dish) openForm(dish);
+            return;
+        }
+        const delBtn = e.target.closest('[data-delete]');
+        if (delBtn) {
+            const dish = dishes.find(d => String(d.id) === delBtn.dataset.delete);
+            if (!dish) return;
+            deletingId = dish.id;
+            document.getElementById('confirmText').innerHTML =
+                `确定删除「<strong>${dish.name}</strong>」吗？<br>删除后用户端将不再展示该菜品，且无法恢复。`;
+            document.getElementById('confirmMask').classList.add('show');
+            return;
+        }
+        const toggle = e.target.closest('[data-toggle]');
+        if (toggle) {
+            const dish = dishes.find(d => String(d.id) === toggle.dataset.toggle);
+            if (!dish) return;
+            await toggleStatus(dish);
+        }
+    });
+
+    async function toggleStatus(dish) {
+        const nextStatus = dish.status === 1 ? 0 : 1;
+        const res = await api('/api/merchant/dish/' + dish.id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: dish.name,
+                category: dish.category,
+                price: Number(dish.price),
+                description: dish.description,
+                status: nextStatus
+            })
+        });
+        if (res.code === 1) {
+            toast(nextStatus === 1 ? '已上架，用户端可见' : '已下架，用户端已隐藏');
+            await loadDishes();
+        } else {
+            toast(res.msg, true);
+        }
+    }
+
+    document.getElementById('confirmCancel').addEventListener('click', () => {
+        document.getElementById('confirmMask').classList.remove('show');
+        deletingId = null;
+    });
+    document.getElementById('confirmClose').addEventListener('click', () => {
+        document.getElementById('confirmMask').classList.remove('show');
+        deletingId = null;
+    });
+    document.getElementById('confirmMask').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmMask') {
+            document.getElementById('confirmMask').classList.remove('show');
+            deletingId = null;
+        }
+    });
+
+    document.getElementById('confirmOk').addEventListener('click', async () => {
+        if (!deletingId) return;
+        const res = await api('/api/merchant/dish/' + deletingId, { method: 'DELETE' });
+        document.getElementById('confirmMask').classList.remove('show');
+        deletingId = null;
+        if (res.code === 1) {
+            toast('已删除');
+            await loadDishes();
+        } else {
+            toast(res.msg, true);
+        }
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+        const payload = {
+            name: document.getElementById('fName').value.trim(),
+            category: document.getElementById('fCategory').value,
+            price: Number(document.getElementById('fPrice').value),
+            description: document.getElementById('fDescription').value.trim(),
+            status: Number(document.getElementById('fStatus').value)
+        };
+        if (!payload.name) return toast('请填写菜品名称', true);
+        if (!payload.price || payload.price <= 0) return toast('请填写正确的价格', true);
+
+        const btn = document.getElementById('saveBtn');
+        btn.disabled = true;
+        const url = editingId ? '/api/merchant/dish/' + editingId : '/api/merchant/dish';
+        const res = await api(url, {
+            method: editingId ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        btn.disabled = false;
+
+        if (res.code === 1) {
+            toast(editingId ? '修改成功' : '新增成功');
+            closeForm();
+            await loadDishes();
+        } else {
+            toast(res.msg, true);
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeForm();
+            document.getElementById('confirmMask').classList.remove('show');
+            deletingId = null;
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>

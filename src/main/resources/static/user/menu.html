@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>点餐 - 食光小馆</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: #f6f6f6;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            color: #333;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 24px;
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+        }
+        .brand { font-size: 18px; font-weight: 700; }
+        .brand small { font-size: 12px; font-weight: 400; color: #ff7f50; margin-left: 8px; }
+        .topbar .right { font-size: 13px; color: #888; }
+        .topbar .right a { color: #999; text-decoration: none; margin-left: 16px; }
+        .topbar .right a:hover { color: #ff7f50; }
+        .layout {
+            max-width: 1100px;
+            margin: 20px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+            align-items: start;
+        }
+        .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .tab {
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: 1px solid #eee;
+            background: #fff;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .tab.active { background: #ff7f50; border-color: #ff7f50; color: #fff; }
+        .dishes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 14px;
+        }
+        .dish {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+        }
+        .avatar {
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #ffb347, #ff7f50);
+            color: #fff;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .info { flex: 1; min-width: 0; }
+        .info h3 { margin: 0 0 6px; font-size: 15px; }
+        .info p {
+            margin: 0 0 10px;
+            font-size: 12px;
+            color: #999;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .price-row { display: flex; align-items: center; justify-content: space-between; }
+        .price { color: #ff5722; font-size: 15px; font-weight: 700; }
+        .add-btn {
+            border: none;
+            background: #ff7f50;
+            color: #fff;
+            font-size: 13px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .add-btn:hover { background: #f56b3d; }
+        .stepper { display: flex; align-items: center; gap: 8px; }
+        .stepper button {
+            width: 24px;
+            height: 24px;
+            border: 1px solid #ff7f50;
+            border-radius: 50%;
+            background: #fff;
+            color: #ff7f50;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .stepper button.plus { background: #ff7f50; color: #fff; }
+        .stepper span { min-width: 16px; text-align: center; font-size: 14px; }
+        .cart {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+            position: sticky;
+            top: 20px;
+        }
+        .cart h2 { margin: 0 0 14px; font-size: 16px; }
+        .cart-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 0;
+            border-bottom: 1px dashed #eee;
+            font-size: 13px;
+        }
+        .cart-item .name { flex: 1; }
+        .cart-item .subtotal { color: #ff5722; }
+        .empty { color: #bbb; font-size: 13px; text-align: center; padding: 18px 0; }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0 14px;
+            font-size: 15px;
+        }
+        .total-row strong { color: #ff5722; font-size: 20px; }
+        .submit-btn {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 8px;
+            background: #ff7f50;
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .submit-btn:disabled { background: #ffc4b0; cursor: not-allowed; }
+        .cart-msg { min-height: 18px; margin: 10px 0 0; font-size: 13px; text-align: center; }
+        .cart-msg.success { color: #27ae60; }
+        .cart-msg.error { color: #e74c3c; }
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            .cart { position: static; }
+        }
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <div class="brand">食光小馆<small>用户端</small></div>
+    <div class="right">
+        <span>欢迎你，<span id="who">...</span></span>
+        <a href="#" id="logoutLink">退出登录</a>
+        <a href="/index.html">返回首页</a>
+    </div>
+</div>
+
+<div class="layout">
+    <section>
+        <div class="tabs" id="tabs"></div>
+        <div class="dishes" id="dishes"></div>
+    </section>
+
+    <aside class="cart">
+        <h2>购物车</h2>
+        <div id="cartList"></div>
+        <div class="total-row">
+            <span>合计</span>
+            <strong id="total">¥0.00</strong>
+        </div>
+        <button class="submit-btn" id="submitBtn" disabled>提交订单</button>
+        <p class="cart-msg" id="cartMsg"></p>
+    </aside>
+</div>
+
+<script>
+    const state = {
+        dishes: [],
+        category: '全部',
+        cart: new Map()
+    };
+
+    async function api(url, options) {
+        const opts = Object.assign({}, options);
+        opts.headers = Object.assign({}, opts.headers, {
+            token: localStorage.getItem('user_token') || ''
+        });
+        const res = await fetch(url, opts);
+        const result = await res.json();
+        if (result.code === 401) {
+            logout();
+            throw new Error('登录已失效');
+        }
+        return result;
+    }
+
+    function logout() {
+        localStorage.removeItem('user_token');
+        localStorage.removeItem('user_info');
+        window.location.href = '/user/login.html';
+    }
+
+    document.getElementById('logoutLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        fetch('/api/user/logout', {
+            method: 'POST',
+            headers: { token: localStorage.getItem('user_token') || '' }
+        }).finally(logout);
+    });
+
+    async function init() {
+        const me = await api('/api/user/me');
+        if (me.code !== 1) {
+            window.location.href = '/user/login.html';
+            return;
+        }
+        document.getElementById('who').textContent = me.data.name || me.data.username;
+
+        const res = await api('/api/user/dish/list');
+        state.dishes = res.data || [];
+        renderTabs();
+        renderDishes();
+        renderCart();
+    }
+
+    function categories() {
+        return ['全部', ...new Set(state.dishes.map(d => d.category))];
+    }
+
+    function renderTabs() {
+        const tabs = document.getElementById('tabs');
+        tabs.innerHTML = categories().map(c => `
+            <button class="tab ${c === state.category ? 'active' : ''}" data-category="${c}">${c}</button>
+        `).join('');
+    }
+
+    function renderDishes() {
+        const box = document.getElementById('dishes');
+        const list = state.dishes.filter(d => state.category === '全部' || d.category === state.category);
+        if (list.length === 0) {
+            box.innerHTML = '<p class="empty">暂无菜品</p>';
+            return;
+        }
+        box.innerHTML = list.map(d => {
+            const qty = state.cart.get(d.id) || 0;
+            const action = qty === 0
+                ? `<button class="add-btn" data-inc="${d.id}">加入</button>`
+                : `<div class="stepper">
+                       <button data-dec="${d.id}">−</button>
+                       <span>${qty}</span>
+                       <button class="plus" data-inc="${d.id}">+</button>
+                   </div>`;
+            return `
+                <div class="dish">
+                    <div class="avatar">${d.name.charAt(0)}</div>
+                    <div class="info">
+                        <h3>${d.name}</h3>
+                        <p>${d.description || ''}</p>
+                        <div class="price-row">
+                            <span class="price">¥${Number(d.price).toFixed(2)}</span>
+                            ${action}
+                        </div>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    function changeQty(dishId, delta) {
+        const next = (state.cart.get(dishId) || 0) + delta;
+        if (next <= 0) {
+            state.cart.delete(dishId);
+        } else {
+            state.cart.set(dishId, next);
+        }
+        renderDishes();
+        renderCart();
+    }
+
+    function findDish(id) {
+        return state.dishes.find(d => String(d.id) === String(id));
+    }
+
+    function renderCart() {
+        const box = document.getElementById('cartList');
+        const entries = [...state.cart.entries()];
+        if (entries.length === 0) {
+            box.innerHTML = '<p class="empty">还没有选购菜品</p>';
+        } else {
+            box.innerHTML = entries.map(([dishId, qty]) => {
+                const dish = findDish(dishId);
+                if (!dish) return '';
+                const subtotal = Number(dish.price) * qty;
+                return `
+                    <div class="cart-item">
+                        <span class="name">${dish.name}</span>
+                        <div class="stepper">
+                            <button data-dec="${dish.id}">−</button>
+                            <span>${qty}</span>
+                            <button class="plus" data-inc="${dish.id}">+</button>
+                        </div>
+                        <span class="subtotal">¥${subtotal.toFixed(2)}</span>
+                    </div>`;
+            }).join('');
+        }
+
+        const total = entries.reduce((sum, [dishId, qty]) => {
+            const dish = findDish(dishId);
+            return dish ? sum + Number(dish.price) * qty : sum;
+        }, 0);
+        document.getElementById('total').textContent = '¥' + total.toFixed(2);
+        document.getElementById('submitBtn').disabled = entries.length === 0;
+    }
+
+    document.getElementById('tabs').addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-category]');
+        if (!tab) return;
+        state.category = tab.dataset.category;
+        renderTabs();
+        renderDishes();
+    });
+
+    document.body.addEventListener('click', (e) => {
+        const inc = e.target.closest('[data-inc]');
+        if (inc) {
+            changeQty(Number(inc.dataset.inc), 1);
+            return;
+        }
+        const dec = e.target.closest('[data-dec]');
+        if (dec) {
+            changeQty(Number(dec.dataset.dec), -1);
+        }
+    });
+
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+        const msg = document.getElementById('cartMsg');
+        const items = [...state.cart.entries()].map(([dishId, quantity]) => ({ dishId, quantity }));
+        if (items.length === 0) return;
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        try {
+            const result = await api('/api/user/order/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(items)
+            });
+            if (result.code === 1) {
+                msg.textContent = '下单成功！订单号 #' + result.data;
+                msg.className = 'cart-msg success';
+                state.cart.clear();
+                renderDishes();
+                renderCart();
+            } else {
+                msg.textContent = result.msg;
+                msg.className = 'cart-msg error';
+                btn.disabled = state.cart.size === 0;
+                if ((result.msg || '').includes('登录')) {
+                    setTimeout(() => window.location.href = '/user/login.html', 1000);
+                }
+            }
+        } catch (err) {
+            msg.textContent = '网络异常，请确认后端服务已启动';
+            msg.className = 'cart-msg error';
+            btn.disabled = false;
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>
