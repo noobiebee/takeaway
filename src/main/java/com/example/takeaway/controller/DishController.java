@@ -28,4 +28,13 @@ public class DishController {
     public Result<List<Dish>> list(@RequestParam(required = false) String category) {
         return Result.success(dishService.listByCategory(category));
     }
+
+    /**
+     * 根据 id 查询菜品详情：GET /api/user/dish/detail?id=1
+     * id 是 URL 上的查询参数，用 @RequestParam 接收
+     */
+    @GetMapping("/detail")
+    public Result<Dish> detail(@RequestParam Long id) {
+        return Result.success(dishService.getById(id));
+    }
 }

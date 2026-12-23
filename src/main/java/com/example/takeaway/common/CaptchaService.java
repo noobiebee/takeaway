@@ -58,14 +58,14 @@ public class CaptchaService {
      */
     public void validate(String captchaId, String code) {
         if (captchaId == null || captchaId.isBlank() || code == null || code.isBlank()) {
-            throw new BusinessException("请输入验证码");
+            throw new BusinessException(ApiStatus.BAD_REQUEST, "请输入验证码");
         }
         Captcha captcha = captchaStore.remove(captchaId);
         if (captcha == null || captcha.expireAt < System.currentTimeMillis()) {
-            throw new BusinessException("验证码已过期，请点击图片刷新后重试");
+            throw new BusinessException(ApiStatus.UNPROCESSABLE_ENTITY, "验证码已过期，请点击图片刷新后重试");
         }
         if (!captcha.code.equals(code.trim())) {
-            throw new BusinessException("验证码错误");
+            throw new BusinessException(ApiStatus.UNPROCESSABLE_ENTITY, "验证码错误");
         }
     }
 
@@ -104,7 +104,7 @@ public class CaptchaService {
             ImageIO.write(image, "png", out);
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(out.toByteArray());
         } catch (IOException e) {
-            throw new BusinessException("验证码生成失败，请重试");
+            throw new BusinessException(ApiStatus.INTERNAL_SERVER_ERROR, "验证码生成失败，请重试");
         }
     }
 

@@ -9,11 +9,13 @@ import com.example.takeaway.pojo.Merchant;
 import com.example.takeaway.service.MerchantService;
 import com.example.takeaway.vo.MerchantLoginVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -30,9 +32,10 @@ public class MerchantController {
     private CaptchaService captchaService;
 
     @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
     public Result<Void> register(@RequestBody Merchant merchant) {
         merchantService.register(merchant);
-        return Result.success("注册成功", null);
+        return Result.created("注册成功", null);
     }
 
     /**

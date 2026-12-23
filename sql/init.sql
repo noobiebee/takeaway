@@ -10,10 +10,11 @@ CREATE TABLE IF NOT EXISTS `user` (
     username    VARCHAR(50)  NOT NULL COMMENT '用户名',
     password    VARCHAR(64)  NOT NULL COMMENT '密码（BCrypt 哈希，不是明文）',
     name        VARCHAR(50)  DEFAULT NULL COMMENT '姓名',
-    phone       VARCHAR(20)  DEFAULT NULL COMMENT '手机号',
+    phone       VARCHAR(20)  NOT NULL COMMENT '手机号（注册必填，可用于验证码登录）',
     create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_username (username)
+    UNIQUE KEY uk_username (username),
+    UNIQUE KEY uk_phone (phone)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '用户表';
 
 CREATE TABLE IF NOT EXISTS `orders` (

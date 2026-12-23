@@ -1,5 +1,6 @@
 package com.example.takeaway.interceptor;
 
+import com.example.takeaway.common.ApiStatus;
 import com.example.takeaway.common.BaseContext;
 import com.example.takeaway.common.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -53,11 +54,10 @@ public class MerchantTokenInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * HTTP 状态码保持 200，真正的未登录状态放在响应体 code 里，
-     * 前端统一按 code 判断
+     * 未认证时返回标准 HTTP 401，响应体 code 与 HTTP 状态码保持一致
      */
     private void writeUnauthorized(HttpServletResponse response) throws Exception {
-        response.setStatus(200);
+        response.setStatus(ApiStatus.UNAUTHORIZED.getCode());
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"code\":401,\"msg\":\"登录已失效，请重新登录\",\"data\":null}");

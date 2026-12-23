@@ -16,6 +16,11 @@ public interface UserMapper extends UserMapperMarker {
     User findByUsername(@Param("username") String username);
 
     /**
+     * 根据手机号查询用户，用于注册查重和手机号验证码登录
+     */
+    User findByPhone(@Param("phone") String phone);
+
+    /**
      * 根据 id 查询用户，用于从令牌还原当前登录人
      */
     User findById(@Param("id") Long id);

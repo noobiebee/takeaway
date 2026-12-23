@@ -34,6 +34,10 @@
             outline: none;
         }
         input:focus { border-color: #ff7f50; }
+        .code-row { display: flex; gap: 10px; margin-bottom: 14px; }
+        .code-row input { flex: 1; width: auto; margin-bottom: 0; }
+        .send-btn { width: 120px; flex-shrink: 0; font-size: 14px; background: #ff9a76; }
+        .send-btn:disabled { background: #f0c8b8; cursor: not-allowed; }
         button {
             width: 100%;
             height: 42px;
@@ -61,7 +65,11 @@
         <input id="password" type="password" placeholder="密码（必填）" autocomplete="new-password">
         <input id="confirmPassword" type="password" placeholder="确认密码（必填）" autocomplete="new-password">
         <input id="name" placeholder="姓名（选填）">
-        <input id="phone" placeholder="手机号（选填）">
+        <div class="code-row">
+            <input id="phone" placeholder="手机号（必填）" maxlength="11" inputmode="numeric" autocomplete="tel">
+            <button type="button" id="sendCodeBtn" class="send-btn">获取验证码</button>
+        </div>
+        <input id="smsCode" placeholder="短信验证码（必填）" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
         <button type="submit">注册</button>
     </form>
     <p class="tip">已有账号？<a href="/user/login.html">去登录</a></p>
@@ -69,12 +77,67 @@
     <a class="back" href="/index.html">返回选择端</a>
 </div>
 <script>
+    const sendBtn = document.getElementById('sendCodeBtn');
+    let countdownTimer = null;
+
+    // 倒计时结束后才能再次获取验证码，与后端 60 秒发送间隔保持一致
+    function startCountdown(seconds) {
+        let remaining = seconds;
+        sendBtn.disabled = true;
+        sendBtn.textContent = remaining + ' 秒后重发';
+        countdownTimer = setInterval(() => {
+            remaining--;
+            if (remaining <= 0) {
+                clearInterval(countdownTimer);
+                sendBtn.disabled = false;
+                sendBtn.textContent = '获取验证码';
+            } else {
+                sendBtn.textContent = remaining + ' 秒后重发';
+            }
+        }, 1000);
+    }
+
+    sendBtn.addEventListener('click', async () => {
+        const msg = document.getElementById('msg');
+        const phone = document.getElementById('phone').value.trim();
+        if (!/^1[3-9]\d{9}$/.test(phone)) {
+            msg.textContent = '请输入正确的 11 位手机号';
+            msg.className = 'msg error';
+            return;
+        }
+        sendBtn.disabled = true;
+        try {
+            const res = await fetch('/api/user/sms-code', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone })
+            });
+            const result = await res.json();
+            if (res.ok) {
+                // 本地为模拟发送，验证码直接从接口返回并显示在页面上
+                msg.textContent = '模拟短信验证码：' + result.data + '（5 分钟内有效）';
+                msg.className = 'msg success';
+                startCountdown(60);
+            } else {
+                msg.textContent = result.msg;
+                msg.className = 'msg error';
+                sendBtn.disabled = false;
+            }
+        } catch (err) {
+            msg.textContent = '网络异常，请确认后端服务已启动';
+            msg.className = 'msg error';
+            sendBtn.disabled = false;
+        }
+    });
+
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('msg');
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
         const confirmPassword = document.getElementById('confirmPassword').value;
+        const phone = document.getElementById('phone').value.trim();
+        const smsCode = document.getElementById('smsCode').value.trim();
         if (!username || !password) {
             msg.textContent = '用户名和密码不能为空';
             msg.className = 'msg error';
@@ -82,6 +145,16 @@
         }
         if (password !== confirmPassword) {
             msg.textContent = '两次输入的密码不一致';
+            msg.className = 'msg error';
+            return;
+        }
+        if (!/^1[3-9]\d{9}$/.test(phone)) {
+            msg.textContent = '请输入正确的 11 位手机号';
+            msg.className = 'msg error';
+            return;
+        }
+        if (!smsCode) {
+            msg.textContent = '请输入短信验证码';
             msg.className = 'msg error';
             return;
         }
@@ -93,11 +166,12 @@
                     username,
                     password,
                     name: document.getElementById('name').value.trim(),
-                    phone: document.getElementById('phone').value.trim()
+                    phone,
+                    smsCode
                 })
             });
             const result = await res.json();
-            if (result.code === 1) {
+            if (res.ok) {
                 msg.textContent = '注册成功，正在跳转到登录页...';
                 msg.className = 'msg success';
                 setTimeout(() => window.location.href = '/user/login.html', 800);

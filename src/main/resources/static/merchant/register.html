@@ -97,7 +97,7 @@
                 })
             });
             const result = await res.json();
-            if (result.code === 1) {
+            if (res.ok) {
                 msg.textContent = '注册成功，正在跳转到登录页...';
                 msg.className = 'msg success';
                 setTimeout(() => window.location.href = '/merchant/login.html', 800);

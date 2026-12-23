@@ -7,9 +7,11 @@ import com.example.takeaway.pojo.User;
 import com.example.takeaway.service.OrderService;
 import com.example.takeaway.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -31,8 +33,9 @@ public class OrderController {
      * 提交订单，返回订单 id
      */
     @PostMapping("/submit")
+    @ResponseStatus(HttpStatus.CREATED)
     public Result<Long> submit(@RequestBody List<OrderItemDTO> items) {
         User user = userService.getById(BaseContext.getCurrentId());
-        return Result.success(orderService.submit(user, items));
+        return Result.created("下单成功", orderService.submit(user, items));
     }
 }

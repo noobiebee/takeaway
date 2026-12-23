@@ -35,9 +35,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/merchant/**")
                 .excludePathPatterns("/api/merchant/register", "/api/merchant/login");
 
-        // 用户端：注册和登录公开，其余接口必须带用户端令牌
+        // 用户端：注册、登录、发送短信验证码公开，其余接口必须带用户端令牌
         registry.addInterceptor(userTokenInterceptor)
                 .addPathPatterns("/api/user/**")
-                .excludePathPatterns("/api/user/register", "/api/user/login");
+                .excludePathPatterns("/api/user/register", "/api/user/login",
+                        "/api/user/sms-code", "/api/user/login-sms");
     }
 }

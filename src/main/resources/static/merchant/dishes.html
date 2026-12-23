@@ -473,16 +473,30 @@
     let editingId = null;
     let deletingId = null;
 
+    function apiError(message, status) {
+        const error = new Error(message);
+        error.status = status;
+        return error;
+    }
+
     async function api(url, options) {
         const opts = Object.assign({}, options);
         opts.headers = Object.assign({}, opts.headers, {
             token: localStorage.getItem('merchant_token') || ''
         });
         const res = await fetch(url, opts);
-        const result = await res.json();
-        if (result.code === 401) {
+        let result = {};
+        try {
+            result = await res.json();
+        } catch (e) {
+            result = {};
+        }
+        if (res.status === 401) {
             logout();
-            throw new Error('登录已失效');
+            throw apiError(result.msg || '登录已失效', 401);
+        }
+        if (!res.ok) {
+            throw apiError(result.msg || ('请求失败（' + res.status + '）'), res.status);
         }
         return result;
     }
@@ -511,23 +525,21 @@
     }
 
     async function init() {
-        const me = await api('/api/merchant/me');
-        if (me.code !== 1) {
-            window.location.href = '/merchant/login.html';
-            return;
+        try {
+            const me = await api('/api/merchant/me');
+            const name = me.data.shopName || me.data.username;
+            document.getElementById('who').textContent = name;
+            document.getElementById('shopAvatar').textContent = name.charAt(0);
+            await loadDishes();
+        } catch (e) {
+            if (e.status !== 401) {
+                toast(e.message || '加载失败', true);
+            }
         }
-        const name = me.data.shopName || me.data.username;
-        document.getElementById('who').textContent = name;
-        document.getElementById('shopAvatar').textContent = name.charAt(0);
-        await loadDishes();
     }
 
     async function loadDishes() {
         const res = await api('/api/merchant/dish/list');
-        if (res.code !== 1) {
-            toast(res.msg, true);
-            return;
-        }
         dishes = res.data || [];
         render();
     }
@@ -645,22 +657,24 @@
 
     async function toggleStatus(dish) {
         const nextStatus = dish.status === 1 ? 0 : 1;
-        const res = await api('/api/merchant/dish/' + dish.id, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: dish.name,
-                category: dish.category,
-                price: Number(dish.price),
-                description: dish.description,
-                status: nextStatus
-            })
-        });
-        if (res.code === 1) {
+        try {
+            await api('/api/merchant/dish/' + dish.id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: dish.name,
+                    category: dish.category,
+                    price: Number(dish.price),
+                    description: dish.description,
+                    status: nextStatus
+                })
+            });
             toast(nextStatus === 1 ? '已上架，用户端可见' : '已下架，用户端已隐藏');
             await loadDishes();
-        } else {
-            toast(res.msg, true);
+        } catch (e) {
+            if (e.status !== 401) {
+                toast(e.message || '操作失败', true);
+            }
         }
     }
 
@@ -681,14 +695,17 @@
 
     document.getElementById('confirmOk').addEventListener('click', async () => {
         if (!deletingId) return;
-        const res = await api('/api/merchant/dish/' + deletingId, { method: 'DELETE' });
-        document.getElementById('confirmMask').classList.remove('show');
-        deletingId = null;
-        if (res.code === 1) {
+        try {
+            await api('/api/merchant/dish/' + deletingId, { method: 'DELETE' });
             toast('已删除');
             await loadDishes();
-        } else {
-            toast(res.msg, true);
+        } catch (e) {
+            if (e.status !== 401) {
+                toast(e.message || '删除失败', true);
+            }
+        } finally {
+            document.getElementById('confirmMask').classList.remove('show');
+            deletingId = null;
         }
     });
 
@@ -706,19 +723,21 @@
         const btn = document.getElementById('saveBtn');
         btn.disabled = true;
         const url = editingId ? '/api/merchant/dish/' + editingId : '/api/merchant/dish';
-        const res = await api(url, {
-            method: editingId ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-        btn.disabled = false;
-
-        if (res.code === 1) {
+        try {
+            await api(url, {
+                method: editingId ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
             toast(editingId ? '修改成功' : '新增成功');
             closeForm();
             await loadDishes();
-        } else {
-            toast(res.msg, true);
+        } catch (e) {
+            if (e.status !== 401) {
+                toast(e.message || '保存失败', true);
+            }
+        } finally {
+            btn.disabled = false;
         }
     });
 

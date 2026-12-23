@@ -12,21 +12,23 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 24px 16px;
             background: linear-gradient(135deg, #ffb347 0%, #ff7f50 100%);
             font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
         }
         .card {
-            width: 360px;
+            width: 100%;
+            max-width: 360px;
             background: #fff;
             border-radius: 12px;
             padding: 32px 28px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, .15);
         }
         h1 { margin: 0 0 24px; font-size: 22px; text-align: center; color: #333; }
+        .field { margin-bottom: 12px; }
         input {
             width: 100%;
             height: 42px;
-            margin-bottom: 14px;
             padding: 0 12px;
             border: 1px solid #ddd;
             border-radius: 6px;
@@ -34,17 +36,61 @@
             outline: none;
         }
         input:focus { border-color: #ff7f50; }
-        .captcha-row { display: flex; gap: 10px; margin-bottom: 14px; }
-        .captcha-row input { flex: 1; width: auto; margin-bottom: 0; }
+        input.invalid { border-color: #e74c3c; }
+        input:disabled { background: #f7f7f7; color: #aaa; }
+        .field-error {
+            display: none;
+            margin: 6px 0 0;
+            font-size: 12px;
+            line-height: 16px;
+            color: #e74c3c;
+        }
+        .field-error.show { display: block; }
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-right: 56px; }
+        .toggle-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 52px;
+            height: 42px;
+            padding: 0;
+            border: none;
+            background: none;
+            color: #999;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .toggle-btn:hover { color: #ff7f50; }
+        .captcha-row { display: flex; gap: 10px; }
+        .captcha-row input { flex: 1; width: auto; }
         .captcha-row img {
             width: 120px;
             height: 42px;
+            flex-shrink: 0;
             border: 1px solid #ddd;
             border-radius: 6px;
             cursor: pointer;
             background: #f5f7fa;
         }
-        button {
+        .options {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 4px 0 16px;
+            font-size: 13px;
+        }
+        .remember { display: flex; align-items: center; gap: 6px; color: #666; cursor: pointer; }
+        .remember input {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: #ff7f50;
+            cursor: pointer;
+        }
+        .options a { color: #ff7f50; text-decoration: none; }
+        .options a:hover { text-decoration: underline; }
+        .primary-btn {
             width: 100%;
             height: 42px;
             border: none;
@@ -54,93 +100,367 @@
             font-size: 16px;
             cursor: pointer;
         }
-        button:hover { background: #f56b3d; }
+        .primary-btn:hover { background: #f56b3d; }
+        .primary-btn:disabled { background: #f0b8a4; cursor: not-allowed; }
         .tip { text-align: center; font-size: 13px; color: #888; margin: 16px 0 0; }
         .tip a { color: #ff7f50; text-decoration: none; }
-        .msg { min-height: 20px; margin: 12px 0 0; text-align: center; font-size: 13px; }
+        .msg { min-height: 20px; margin: 12px 0 0; text-align: center; font-size: 13px; line-height: 20px; }
         .msg.error { color: #e74c3c; }
         .msg.success { color: #27ae60; }
         .back { display: block; text-align: center; margin-top: 14px; font-size: 13px; color: #aaa; text-decoration: none; }
+        .modal-mask {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, .45);
+            z-index: 20;
+        }
+        .modal-mask[hidden] { display: none; }
+        .modal {
+            width: 320px;
+            max-width: 100%;
+            background: #fff;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+        }
+        .modal h2 { margin: 0 0 12px; font-size: 18px; color: #333; }
+        .modal p { margin: 0 0 20px; font-size: 14px; line-height: 22px; color: #666; }
+        @media (max-width: 480px) {
+            body { align-items: flex-start; padding-top: 8vh; }
+            .card { padding: 24px 20px; }
+            h1 { font-size: 20px; margin-bottom: 20px; }
+        }
     </style>
 </head>
 <body>
 <div class="card">
     <h1>用户登录</h1>
-    <form id="loginForm">
-        <input id="username" placeholder="用户名" autocomplete="username">
-        <input id="password" type="password" placeholder="密码" autocomplete="current-password">
-        <div class="captcha-row">
-            <input id="captchaCode" placeholder="验证码" maxlength="4" autocomplete="off" inputmode="numeric">
-            <img id="captchaImg" alt="验证码" title="看不清？点击刷新">
+    <form id="loginForm" novalidate>
+        <div class="field">
+            <input id="username" placeholder="用户名" maxlength="50" autocomplete="username"
+                   aria-describedby="usernameError">
+            <p class="field-error" id="usernameError" role="alert"></p>
         </div>
-        <button type="submit">登录</button>
+        <div class="field">
+            <div class="password-wrap">
+                <input id="password" type="password" placeholder="密码" maxlength="64"
+                       autocomplete="current-password" aria-describedby="passwordError">
+                <button type="button" id="togglePassword" class="toggle-btn" aria-label="显示密码">显示</button>
+            </div>
+            <p class="field-error" id="passwordError" role="alert"></p>
+        </div>
+        <div class="field">
+            <div class="captcha-row">
+                <input id="captchaCode" placeholder="验证码" maxlength="4" autocomplete="off"
+                       inputmode="numeric" aria-describedby="captchaCodeError">
+                <img id="captchaImg" alt="验证码" title="看不清？点击刷新">
+            </div>
+            <p class="field-error" id="captchaCodeError" role="alert"></p>
+        </div>
+        <div class="options">
+            <label class="remember">
+                <input type="checkbox" id="rememberMe"> 记住我
+            </label>
+            <a href="#" id="forgotLink">忘记密码？</a>
+        </div>
+        <button type="submit" id="submitBtn" class="primary-btn">登录</button>
     </form>
     <p class="tip">还没有账号？<a href="/user/register.html">去注册</a></p>
-    <p id="msg" class="msg"></p>
+    <p id="msg" class="msg" role="status"></p>
     <a class="back" href="/index.html">返回选择端</a>
 </div>
+
+<div class="modal-mask" id="forgotModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="forgotTitle">
+        <h2 id="forgotTitle">忘记密码</h2>
+        <p>请联系系统管理员重置密码，重置成功后使用新密码登录。</p>
+        <button type="button" id="closeForgot" class="primary-btn">知道了</button>
+    </div>
+</div>
+
+<script src="/js/login-utils.js"></script>
 <script>
-    const captchaImg = document.getElementById('captchaImg');
-    let captchaId = '';
+    (function () {
+        'use strict';
 
-    // 获取一张新验证码，图片由后端以 Base64 返回
-    async function loadCaptcha() {
-        try {
-            const res = await fetch('/api/captcha');
-            const result = await res.json();
-            if (result.code === 1) {
-                captchaId = result.data.captchaId;
-                captchaImg.src = result.data.image;
-            }
-        } catch (err) {
-            // 后端未启动时加载失败，提交时会提示网络异常
-        }
-    }
-
-    captchaImg.addEventListener('click', loadCaptcha);
-    loadCaptcha();
-
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
+        const utils = window.LoginUtils;
+        const form = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const captchaInput = document.getElementById('captchaCode');
+        const captchaImg = document.getElementById('captchaImg');
+        const rememberMe = document.getElementById('rememberMe');
+        const submitBtn = document.getElementById('submitBtn');
         const msg = document.getElementById('msg');
-        const username = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value;
-        if (!username || !password) {
-            msg.textContent = '请填写用户名和密码';
-            msg.className = 'msg error';
-            return;
+        const togglePasswordBtn = document.getElementById('togglePassword');
+        const forgotModal = document.getElementById('forgotModal');
+
+        const REMEMBER_KEY = 'user_remembered_username';
+        const MIN_SUBMIT_INTERVAL = 800;
+
+        let captchaId = '';
+        let submitting = false;
+        let lastSubmitAt = 0;
+        let lockUntil = 0;
+        let lockTimer = null;
+        let touched = { username: false, password: false, captchaCode: false };
+
+        const validators = {
+            username: utils.validateUsername,
+            password: utils.validatePassword,
+            captchaCode: utils.validateCaptcha
+        };
+
+        function setFieldError(name, message) {
+            const errorEl = document.getElementById(name + 'Error');
+            const inputEl = document.getElementById(name);
+            errorEl.textContent = message;
+            errorEl.classList.toggle('show', Boolean(message));
+            inputEl.classList.toggle('invalid', Boolean(message));
         }
-        const captchaCode = document.getElementById('captchaCode').value.trim();
-        if (!captchaCode) {
-            msg.textContent = '请输入验证码';
-            msg.className = 'msg error';
-            return;
+
+        function validateField(name) {
+            const message = validators[name](document.getElementById(name).value);
+            setFieldError(name, message);
+            return !message;
         }
-        try {
-            const res = await fetch('/api/user/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password, captchaId, captchaCode })
-            });
-            const result = await res.json();
-            if (result.code === 1) {
-                localStorage.setItem('user_token', result.data.token);
-                localStorage.setItem('user_info', JSON.stringify(result.data));
-                msg.textContent = '登录成功，正在进入点餐页...';
-                msg.className = 'msg success';
-                setTimeout(() => window.location.href = '/user/menu.html', 600);
-            } else {
-                msg.textContent = result.msg;
-                msg.className = 'msg error';
-                document.getElementById('captchaCode').value = '';
-                loadCaptcha();
+
+        function showMessage(text, type) {
+            msg.textContent = text;
+            msg.className = 'msg ' + type;
+        }
+
+        function clearMessage() {
+            msg.textContent = '';
+            msg.className = 'msg';
+        }
+
+        async function loadCaptcha() {
+            try {
+                const res = await fetch('/api/captcha');
+                const result = await res.json();
+                if (res.ok) {
+                    captchaId = result.data.captchaId;
+                    captchaImg.src = result.data.image;
+                }
+            } catch (err) {
+                // 后端未启动时加载失败，提交时会提示网络异常
             }
-        } catch (err) {
-            msg.textContent = '网络异常，请确认后端服务已启动';
-            msg.className = 'msg error';
+        }
+
+        function saveRememberedUsername(username) {
+            try {
+                if (rememberMe.checked) {
+                    localStorage.setItem(REMEMBER_KEY, username);
+                } else {
+                    localStorage.removeItem(REMEMBER_KEY);
+                }
+            } catch (err) {
+                // 隐私模式下 localStorage 可能不可用，忽略即可
+            }
+        }
+
+        function loadRememberedUsername() {
+            try {
+                const saved = localStorage.getItem(REMEMBER_KEY);
+                if (saved) {
+                    usernameInput.value = saved;
+                    rememberMe.checked = true;
+                }
+            } catch (err) {
+                // 忽略存储异常
+            }
+        }
+
+        function setFormLocked(locked) {
+            [usernameInput, passwordInput, captchaInput, togglePasswordBtn].forEach(function (el) {
+                el.disabled = locked;
+            });
+            captchaImg.style.pointerEvents = locked ? 'none' : 'auto';
+            captchaImg.style.opacity = locked ? '.6' : '1';
+        }
+
+        function updateLockUI() {
+            const remain = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+            submitBtn.disabled = true;
+            submitBtn.textContent = '锁定中 ' + utils.formatCountdown(remain);
+        }
+
+        function startLock(seconds) {
+            lockUntil = Date.now() + seconds * 1000;
+            clearInterval(lockTimer);
+            setFormLocked(true);
+            updateLockUI();
+            lockTimer = setInterval(function () {
+                if (Date.now() >= lockUntil) {
+                    clearInterval(lockTimer);
+                    lockTimer = null;
+                    lockUntil = 0;
+                    setFormLocked(false);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '登录';
+                    showMessage('锁定已解除，可以重新登录了', 'success');
+                    return;
+                }
+                updateLockUI();
+            }, 1000);
+        }
+
+        function handleFailure(status, message) {
+            const info = utils.getLoginError(status, message);
+            showMessage(info.text, 'error');
+            if (info.type === 'locked') {
+                startLock(info.lockSeconds);
+            }
+            captchaInput.value = '';
             loadCaptcha();
         }
-    });
+
+        // 输入时实时校验，验证码只允许 4 位数字
+        Object.keys(validators).forEach(function (name) {
+            const el = document.getElementById(name);
+            el.addEventListener('blur', function () {
+                touched[name] = true;
+                validateField(name);
+            });
+            el.addEventListener('input', function () {
+                if (name === 'captchaCode') {
+                    el.value = el.value.replace(/\D/g, '').slice(0, 4);
+                }
+                if (touched[name]) {
+                    validateField(name);
+                }
+            });
+        });
+
+        captchaImg.addEventListener('click', loadCaptcha);
+
+        togglePasswordBtn.addEventListener('click', function () {
+            const show = passwordInput.type === 'password';
+            passwordInput.type = show ? 'text' : 'password';
+            togglePasswordBtn.textContent = show ? '隐藏' : '显示';
+            togglePasswordBtn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+            passwordInput.focus();
+        });
+
+        document.getElementById('forgotLink').addEventListener('click', function (e) {
+            e.preventDefault();
+            forgotModal.hidden = false;
+            document.getElementById('closeForgot').focus();
+        });
+
+        function closeForgotModal() {
+            forgotModal.hidden = true;
+            document.getElementById('forgotLink').focus();
+        }
+
+        document.getElementById('closeForgot').addEventListener('click', closeForgotModal);
+        forgotModal.addEventListener('click', function (e) {
+            if (e.target === forgotModal) {
+                closeForgotModal();
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !forgotModal.hidden) {
+                closeForgotModal();
+            }
+        });
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (submitting) {
+                return;
+            }
+            if (lockUntil > Date.now()) {
+                showMessage('账号已锁定，请稍后再试', 'error');
+                return;
+            }
+            // 防连点：同一时间只允许一个请求，且两次提交至少间隔 800ms
+            const now = Date.now();
+            if (now - lastSubmitAt < MIN_SUBMIT_INTERVAL) {
+                return;
+            }
+
+            const values = {
+                username: usernameInput.value,
+                password: passwordInput.value,
+                captchaCode: captchaInput.value
+            };
+            const validation = utils.validateLoginForm(values);
+            touched = { username: true, password: true, captchaCode: true };
+            Object.keys(validation.errors).forEach(function (name) {
+                setFieldError(name, validation.errors[name]);
+            });
+            if (!validation.valid) {
+                const firstInvalid = Object.keys(validation.errors).find(function (name) {
+                    return validation.errors[name];
+                });
+                if (firstInvalid) {
+                    document.getElementById(firstInvalid).focus();
+                }
+                return;
+            }
+
+            lastSubmitAt = now;
+            submitting = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = '登录中...';
+            clearMessage();
+            saveRememberedUsername(values.username.trim());
+
+            let succeeded = false;
+            try {
+                const res = await fetch('/api/user/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: values.username.trim(),
+                        password: values.password,
+                        captchaId: captchaId,
+                        captchaCode: values.captchaCode.trim()
+                    })
+                });
+                let result = null;
+                try {
+                    result = await res.json();
+                } catch (err) {
+                    result = null;
+                }
+                if (res.ok) {
+                    succeeded = true;
+                    try {
+                        localStorage.setItem('user_token', result.data.token);
+                        localStorage.setItem('user_info', JSON.stringify(result.data));
+                    } catch (err) {
+                        // 隐私模式下存储可能不可用，不影响本次登录跳转
+                    }
+                    showMessage('登录成功，正在进入点餐页...', 'success');
+                    submitBtn.textContent = '登录成功';
+                    setTimeout(function () {
+                        window.location.href = '/user/menu.html';
+                    }, 600);
+                    return;
+                }
+                handleFailure(res.status, result && result.msg);
+            } catch (err) {
+                showMessage('网络异常，请检查网络或确认后端服务已启动', 'error');
+                loadCaptcha();
+            } finally {
+                submitting = false;
+                if (!succeeded && lockUntil <= Date.now()) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '登录';
+                }
+            }
+        });
+
+        loadRememberedUsername();
+        loadCaptcha();
+    })();
 </script>
 </body>
 </html>

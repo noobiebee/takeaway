@@ -1,5 +1,7 @@
 package com.example.takeaway.service;
 
+import com.example.takeaway.common.ApiStatus;
+import com.example.takeaway.common.BusinessException;
 import com.example.takeaway.mapper.MerchantDishMapper;
 import com.example.takeaway.pojo.Dish;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +43,7 @@ public class MerchantDishService {
      */
     public void update(Long id, Dish dish) {
         if (merchantDishMapper.findById(id) == null) {
-            throw new IllegalArgumentException("菜品不存在");
+            throw new BusinessException(ApiStatus.NOT_FOUND, "菜品不存在");
         }
         validate(dish);
         dish.setId(id);
@@ -56,20 +58,20 @@ public class MerchantDishService {
      */
     public void delete(Long id) {
         if (merchantDishMapper.findById(id) == null) {
-            throw new IllegalArgumentException("菜品不存在");
+            throw new BusinessException(ApiStatus.NOT_FOUND, "菜品不存在");
         }
         merchantDishMapper.deleteById(id);
     }
 
     private void validate(Dish dish) {
         if (dish.getName() == null || dish.getName().isBlank()) {
-            throw new IllegalArgumentException("菜品名称不能为空");
+            throw new BusinessException(ApiStatus.BAD_REQUEST, "菜品名称不能为空");
         }
         if (dish.getCategory() == null || dish.getCategory().isBlank()) {
-            throw new IllegalArgumentException("菜品分类不能为空");
+            throw new BusinessException(ApiStatus.BAD_REQUEST, "菜品分类不能为空");
         }
         if (dish.getPrice() == null || dish.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("价格必须大于 0");
+            throw new BusinessException(ApiStatus.BAD_REQUEST, "价格必须大于 0");
         }
     }
 }

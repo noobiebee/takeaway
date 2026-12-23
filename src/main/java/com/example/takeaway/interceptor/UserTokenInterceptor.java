@@ -1,5 +1,6 @@
 package com.example.takeaway.interceptor;
 
+import com.example.takeaway.common.ApiStatus;
 import com.example.takeaway.common.BaseContext;
 import com.example.takeaway.common.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -52,7 +53,7 @@ public class UserTokenInterceptor implements HandlerInterceptor {
     }
 
     private void writeUnauthorized(HttpServletResponse response) throws Exception {
-        response.setStatus(200);
+        response.setStatus(ApiStatus.UNAUTHORIZED.getCode());
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"code\":401,\"msg\":\"登录已失效，请重新登录\",\"data\":null}");

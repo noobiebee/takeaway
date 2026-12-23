@@ -41,7 +41,7 @@ public class LoginAttemptService {
         }
         long now = System.currentTimeMillis();
         if (attempt.lockedUntil > now) {
-            throw new BusinessException(lockMessage(attempt.lockedUntil - now));
+            throw new BusinessException(ApiStatus.LOCKED, lockMessage(attempt.lockedUntil - now));
         }
         // 锁定期已过，清理旧记录，下次从 0 开始计数
         if (attempt.lockedUntil > 0) {
@@ -71,7 +71,7 @@ public class LoginAttemptService {
             return new Attempt(failures, 0);
         });
         if (attempt.lockedUntil > now) {
-            throw new BusinessException(lockMessage(attempt.lockedUntil - now));
+            throw new BusinessException(ApiStatus.LOCKED, lockMessage(attempt.lockedUntil - now));
         }
     }
 

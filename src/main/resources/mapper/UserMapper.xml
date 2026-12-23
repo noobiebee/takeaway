@@ -9,6 +9,13 @@
         where username = #{username}
     </select>
 
+    <select id="findByPhone" resultType="com.example.takeaway.pojo.User">
+        select id, username, password, name, phone, create_time
+        from `user`
+        where phone = #{phone}
+        limit 1
+    </select>
+
     <select id="findById" resultType="com.example.takeaway.pojo.User">
         select id, username, password, name, phone, create_time
         from `user`

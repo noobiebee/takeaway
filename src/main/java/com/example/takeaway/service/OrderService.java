@@ -1,5 +1,7 @@
 package com.example.takeaway.service;
 
+import com.example.takeaway.common.ApiStatus;
+import com.example.takeaway.common.BusinessException;
 import com.example.takeaway.dto.OrderItemDTO;
 import com.example.takeaway.mapper.DishMapper;
 import com.example.takeaway.mapper.OrderMapper;
@@ -33,7 +35,7 @@ public class OrderService {
     @Transactional
     public Long submit(User user, List<OrderItemDTO> items) {
         if (items == null || items.isEmpty()) {
-            throw new IllegalArgumentException("请先选择菜品");
+            throw new BusinessException(ApiStatus.BAD_REQUEST, "请先选择菜品");
         }
 
         List<OrderItem> orderItems = new ArrayList<>();
@@ -41,11 +43,14 @@ public class OrderService {
 
         for (OrderItemDTO dto : items) {
             if (dto.getDishId() == null || dto.getQuantity() == null || dto.getQuantity() <= 0) {
-                throw new IllegalArgumentException("菜品信息不合法");
+                throw new BusinessException(ApiStatus.BAD_REQUEST, "菜品信息不合法");
             }
             Dish dish = dishMapper.findById(dto.getDishId());
-            if (dish == null || dish.getStatus() == null || dish.getStatus() != 1) {
-                throw new IllegalArgumentException("菜品已下架，请刷新菜单");
+            if (dish == null) {
+                throw new BusinessException(ApiStatus.NOT_FOUND, "菜品不存在，请刷新菜单");
+            }
+            if (dish.getStatus() == null || dish.getStatus() != 1) {
+                throw new BusinessException(ApiStatus.UNPROCESSABLE_ENTITY, "菜品已下架，请刷新菜单");
             }
 
             OrderItem item = new OrderItem();

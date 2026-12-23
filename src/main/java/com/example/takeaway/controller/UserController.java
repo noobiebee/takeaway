@@ -3,17 +3,23 @@ package com.example.takeaway.controller;
 import com.example.takeaway.common.BaseContext;
 import com.example.takeaway.common.CaptchaService;
 import com.example.takeaway.common.Result;
+import com.example.takeaway.common.SmsCodeService;
 import com.example.takeaway.dto.LoginDTO;
 import com.example.takeaway.dto.PasswordDTO;
+import com.example.takeaway.dto.SmsCodeDTO;
+import com.example.takeaway.dto.SmsLoginDTO;
+import com.example.takeaway.dto.UserRegisterDTO;
 import com.example.takeaway.pojo.User;
 import com.example.takeaway.service.UserService;
 import com.example.takeaway.vo.UserLoginVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -29,10 +35,32 @@ public class UserController {
     @Autowired
     private CaptchaService captchaService;
 
+    @Autowired
+    private SmsCodeService smsCodeService;
+
     @PostMapping("/register")
-    public Result<Void> register(@RequestBody User user) {
-        userService.register(user);
-        return Result.success("注册成功", null);
+    @ResponseStatus(HttpStatus.CREATED)
+    public Result<Void> register(@RequestBody UserRegisterDTO dto) {
+        userService.register(dto);
+        return Result.created("注册成功", null);
+    }
+
+    /**
+     * 发送手机验证码：注册和手机号登录共用。
+     * 当前为模拟发送，验证码直接放在 data 里返回，同时打印到后端控制台。
+     */
+    @PostMapping("/sms-code")
+    public Result<String> sendSmsCode(@RequestBody SmsCodeDTO dto) {
+        return Result.success("验证码已发送（模拟短信）", smsCodeService.send(dto.getPhone()));
+    }
+
+    /**
+     * 手机号 + 验证码登录
+     */
+    @PostMapping("/login-sms")
+    public Result<UserLoginVO> loginBySms(@RequestBody SmsLoginDTO dto) {
+        smsCodeService.validate(dto.getPhone(), dto.getCode());
+        return Result.success("登录成功", userService.loginByPhone(dto.getPhone()));
     }
 
     /**

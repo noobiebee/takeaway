@@ -1,5 +1,7 @@
 package com.example.takeaway.service;
 
+import com.example.takeaway.common.ApiStatus;
+import com.example.takeaway.common.BusinessException;
 import com.example.takeaway.mapper.DishMapper;
 import com.example.takeaway.pojo.Dish;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,5 +38,16 @@ public class DishService {
         return dishes.stream()
                 .filter(dish -> target.equals(dish.getCategory()))
                 .toList();
+    }
+
+    /**
+     * 根据 id 查询菜品，查不到返回 404
+     */
+    public Dish getById(Long id) {
+        Dish dish = dishMapper.findById(id);
+        if (dish == null) {
+            throw new BusinessException(ApiStatus.NOT_FOUND, "菜品不存在");
+        }
+        return dish;
     }
 }

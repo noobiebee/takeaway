@@ -190,16 +190,30 @@
         cart: new Map()
     };
 
+    function apiError(message, status) {
+        const error = new Error(message);
+        error.status = status;
+        return error;
+    }
+
     async function api(url, options) {
         const opts = Object.assign({}, options);
         opts.headers = Object.assign({}, opts.headers, {
             token: localStorage.getItem('user_token') || ''
         });
         const res = await fetch(url, opts);
-        const result = await res.json();
-        if (result.code === 401) {
+        let result = {};
+        try {
+            result = await res.json();
+        } catch (e) {
+            result = {};
+        }
+        if (res.status === 401) {
             logout();
-            throw new Error('登录已失效');
+            throw apiError(result.msg || '登录已失效', 401);
+        }
+        if (!res.ok) {
+            throw apiError(result.msg || ('请求失败（' + res.status + '）'), res.status);
         }
         return result;
     }
@@ -219,18 +233,21 @@
     });
 
     async function init() {
-        const me = await api('/api/user/me');
-        if (me.code !== 1) {
-            window.location.href = '/user/login.html';
-            return;
-        }
-        document.getElementById('who').textContent = me.data.name || me.data.username;
+        try {
+            const me = await api('/api/user/me');
+            document.getElementById('who').textContent = me.data.name || me.data.username;
 
-        const res = await api('/api/user/dish/list');
-        state.dishes = res.data || [];
-        renderTabs();
-        renderDishes();
-        renderCart();
+            const res = await api('/api/user/dish/list');
+            state.dishes = res.data || [];
+            renderTabs();
+            renderDishes();
+            renderCart();
+        } catch (e) {
+            if (e.status !== 401) {
+                document.getElementById('dishes').innerHTML =
+                    '<p class="empty">' + (e.message || '加载失败') + '</p>';
+            }
+        }
     }
 
     function categories() {
@@ -354,24 +371,16 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(items)
             });
-            if (result.code === 1) {
-                msg.textContent = '下单成功！订单号 #' + result.data;
-                msg.className = 'cart-msg success';
-                state.cart.clear();
-                renderDishes();
-                renderCart();
-            } else {
-                msg.textContent = result.msg;
-                msg.className = 'cart-msg error';
-                btn.disabled = state.cart.size === 0;
-                if ((result.msg || '').includes('登录')) {
-                    setTimeout(() => window.location.href = '/user/login.html', 1000);
-                }
-            }
-        } catch (err) {
-            msg.textContent = '网络异常，请确认后端服务已启动';
+            msg.textContent = '下单成功！订单号 #' + result.data;
+            msg.className = 'cart-msg success';
+            state.cart.clear();
+            renderDishes();
+            renderCart();
+        } catch (e) {
+            if (e.status === 401) return;
+            msg.textContent = e.status ? (e.message || '下单失败') : '网络异常，请确认后端服务已启动';
             msg.className = 'cart-msg error';
-            btn.disabled = false;
+            btn.disabled = state.cart.size === 0;
         }
     });
 
