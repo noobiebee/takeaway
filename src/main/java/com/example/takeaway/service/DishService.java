@@ -22,4 +22,19 @@ public class DishService {
     public List<Dish> listAvailable() {
         return dishMapper.listAvailable();
     }
+
+    /**
+     * 按分类查询上架菜品：复用 listAvailable 取全部，再按分类过滤；
+     * 分类为空时返回全部，分类不存在时返回空列表
+     */
+    public List<Dish> listByCategory(String category) {
+        List<Dish> dishes = dishMapper.listAvailable();
+        if (category == null || category.isBlank()) {
+            return dishes;
+        }
+        String target = category.trim();
+        return dishes.stream()
+                .filter(dish -> target.equals(dish.getCategory()))
+                .toList();
+    }
 }

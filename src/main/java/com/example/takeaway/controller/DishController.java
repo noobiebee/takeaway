@@ -6,6 +6,7 @@ import com.example.takeaway.service.DishService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -21,10 +22,10 @@ public class DishController {
     private DishService dishService;
 
     /**
-     * 查询全部上架菜品，供点餐页展示
+     * 查询上架菜品：不传分类返回全部，传分类只返回该分类，供点餐页展示和筛选
      */
     @GetMapping("/list")
-    public Result<List<Dish>> list() {
-        return Result.success(dishService.listAvailable());
+    public Result<List<Dish>> list(@RequestParam(required = false) String category) {
+        return Result.success(dishService.listByCategory(category));
     }
 }
